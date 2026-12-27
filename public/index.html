@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Enclave Criptográfico — Chaves de Segurança e Salts do WordPress | iConectado</title>
+  <meta name="description" content="Gerador estático cross-origin e zero-egress de chaves de segurança e salts do WordPress via Web Crypto API.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="enclave-shell" aria-label="Gerador de Chaves de Segurança e Salts do WordPress">
+    <header class="standalone-header">
+      <div class="standalone-brand"><span class="mark">&gt;</span> iConectado · Enclave Criptográfico</div>
+      <a class="standalone-back" href="https://iconectado.com.br/gerador-chaves-salt-wordpress/" rel="noopener">Abrir guia completo no iConectado →</a>
+    </header>
+
+    <div id="fail-closed-box" class="fail-closed-box" role="alert" hidden>
+      <h2>Web Crypto API indisponível neste navegador</h2>
+      <p>Por segurança, este gerador é <strong>fail-closed</strong> e nunca utiliza <code>Math.random()</code>. Atualize seu navegador, use HTTPS ou gere os salts diretamente no servidor via WP-CLI ou OpenSSL:</p>
+      <pre>wp config shuffle-salts
+openssl rand -base64 48</pre>
+    </div>
+
+    <div id="app-main">
+      <div class="tabs-bar">
+        <div class="tablist" role="tablist" aria-label="Formato de saída das chaves">
+          <button type="button" class="tab-btn" role="tab" id="tab-php" aria-selected="true" aria-controls="panel-output" data-format="php" tabindex="0">wp-config.php</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-env" aria-selected="false" aria-controls="panel-output" data-format="env" tabindex="-1">.env (Bedrock/Docker)</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-yaml" aria-selected="false" aria-controls="panel-output" data-format="yaml" tabindex="-1">YAML (Trellis/Ansible)</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-json" aria-selected="false" aria-controls="panel-output" data-format="json" tabindex="-1">JSON</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-wpcli" aria-selected="false" aria-controls="wpcli-panel" data-format="wpcli" tabindex="-1">WP-CLI</button>
+        </div>
+        <span class="enclave-badge">Web Crypto local · Zero-Egress</span>
+      </div>
+
+      <div id="controls-bar" class="controls-bar">
+        <div class="control-group">
+          <span class="control-label">Comprimento por chave</span>
+          <div class="segmented" role="group" aria-label="Preset de comprimento">
+            <button type="button" class="seg-btn" data-length="64" aria-pressed="true">64 — Padrão WP</button>
+            <button type="button" class="seg-btn" data-length="96" aria-pressed="false">96</button>
+            <button type="button" class="seg-btn" data-length="128" aria-pressed="false">128</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="char-mode">Alfabeto de caracteres</label>
+          <select id="char-mode" class="select-input">
+            <option value="wp92">Padrão WP 92 (máxima entropia)</option>
+            <option value="yaml85">Universal Shell/YAML 85</option>
+            <option value="alnum62">Alfanumérico 62 (A–Z, a–z, 0–9)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="adapt-notice" class="notice-banner is-warn" role="status" hidden></div>
+
+      <div class="panel-body">
+        <div id="panel-output" role="tabpanel" aria-labelledby="tab-php">
+          <div id="output-wrap" class="output-wrap">
+            <div class="output-head">
+              <span id="output-filename">wp-config.php (PHP Core)</span>
+              <span>8 constantes oficiais</span>
+            </div>
+            <pre id="output-pre" class="output-pre"><code id="salts-output" tabindex="0" spellcheck="false"></code></pre>
+          </div>
+
+          <div id="actions-row" class="actions-row">
+            <button type="button" id="copy-all-btn" class="btn btn-primary">Copiar Tudo</button>
+            <button type="button" id="regen-all-btn" class="btn btn-secondary" title="Atalho: tecla R">Regenerar Todas (R)</button>
+            <button type="button" id="clear-screen-btn" class="btn">Limpar Chaves da Tela</button>
+            <button type="button" id="clear-clip-btn" class="btn">Limpar Área de Transferência</button>
+            <span id="feedback-line" class="feedback-line" aria-hidden="true"></span>
+          </div>
+
+          <p class="clipboard-note">Dica: limpar a área de transferência sobrescreve o conteúdo atual com espaço simples, mas históricos locais do sistema (<code>Win+V</code> no Windows e Área de Transferência Universal/Handoff ou Spotlight no macOS) podem reter cópias anteriores.</p>
+
+          <details id="keys-details" class="sub-details">
+            <summary>Copiar ou regenerar chaves individuais</summary>
+            <div class="sub-details-body">
+              <div id="keys-grid" class="keys-grid"></div>
+            </div>
+          </details>
+
+          <details id="extras-details" class="sub-details">
+            <summary>Constantes Complementares (Opcional — Cache e Criptografia de Plugins)</summary>
+            <div class="sub-details-body">
+              <div class="extra-block">
+                <h2 class="extra-title">Cache de Objeto (Redis e Memcached / LiteSpeed)</h2>
+                <p class="extra-desc">Isola chaves no mesmo servidor de cache (útil em hospedagens compartilhadas, Multisite ou ambientes staging/produção no mesmo Redis).</p>
+                <div class="toggle-list">
+                  <label class="toggle-item">
+                    <input type="checkbox" data-extra-id="redis">
+                    <div>
+                      <strong>WP_REDIS_PREFIX</strong>
+                      <span>Padrão atual do plugin Redis Object Cache (substitui o uso antigo de <code>WP_CACHE_KEY_SALT</code>).</span>
+                    </div>
+                  </label>
+                  <label class="toggle-item">
+                    <input type="checkbox" data-extra-id="cache_salt">
+                    <div>
+                      <strong>WP_CACHE_KEY_SALT</strong>
+                      <span>Para backends Memcached, LiteSpeed Object Cache ou plugins legados de cache persistente.</span>
+                    </div>
+                  </label>
+                </div>
+                <div class="prefix-row">
+                  <label for="cache-prefix-input">Prefixo amigável (opcional):</label>
+                  <input type="text" id="cache-prefix-input" class="text-input" autocomplete="off" spellcheck="false" maxlength="24" placeholder="ex.: meu_site">
+                </div>
+              </div>
+
+              <div class="extra-block">
+                <h2 class="extra-title">Chaves de Criptografia Dedicadas</h2>
+                <p class="alert-rotate" role="note">Atenção: NÃO rotacione estas chaves junto com os 8 salts do WordPress. Elas criptografam credenciais SMTP e segredos gravados no banco — trocá-las sem migração pode quebrar o envio de e-mails.</p>
+                <div class="toggle-list">
+                  <label class="toggle-item">
+                    <input type="checkbox" data-extra-id="fluentmail">
+                    <div>
+                      <strong>FLUENTMAIL_ENCRYPT_KEY + FLUENTMAIL_ENCRYPT_SALT</strong>
+                      <span>Par dedicado de 64 caracteres para isolar a criptografia SMTP do FluentSMTP dos 8 salts principais.</span>
+                    </div>
+                  </label>
+                  <label class="toggle-item">
+                    <input type="checkbox" data-extra-id="wpms">
+                    <div>
+                      <strong>WPMS_CRYPTO_KEY</strong>
+                      <span>Chave Base64 de 32 bytes (256,00 bits) para o WP Mail SMTP armazenar credenciais fora da rotação de salts.</span>
+                    </div>
+                  </label>
+                  <label class="toggle-item">
+                    <input type="checkbox" data-extra-id="easy_smtp">
+                    <div>
+                      <strong>EASY_WP_SMTP_CRYPTO_KEY</strong>
+                      <span>Chave Base64 de 32 bytes (256,00 bits) dedicada para o plugin Easy WP SMTP.</span>
+                    </div>
+                  </label>
+                  <label class="toggle-item">
+                    <input type="checkbox" data-extra-id="wp_secrets">
+                    <div>
+                      <strong>WP_SECRETS_KEY (32 bytes Base64 — referência futura)</strong>
+                      <span>Chave de 256 bits pensada para a proposta da Secrets API do Core (adiada do WordPress 7.2 na revisão <code>r65538</code>).</span>
+                    </div>
+                  </label>
+                </div>
+                <p class="extra-desc" style="margin-top: 10px;"><strong>Nota sobre <code>WP2FA_ENCRYPT_KEY</code>:</strong> não gere manualmente aqui — o plugin WP 2FA cria e gerencia essa constante automaticamente na ativação para não invalidar os tokens TOTP dos usuários.</p>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div id="wpcli-panel" class="wpcli-box" role="tabpanel" aria-labelledby="tab-wpcli" hidden>
+          <p class="wpcli-note">Quando você tem acesso SSH ao servidor, o <strong>WP-CLI</strong> rotaciona os 8 salts diretamente no <code>wp-config.php</code> sem copiar chaves pela área de transferência. Nunca execute comandos <code>wp</code> como usuário <code>root</code> para não alterar o dono do arquivo.</p>
+
+          <div class="wpcli-card">
+            <div class="wpcli-card-head">
+              <span>1. Rotacionar os 8 salts e validar sintaxe PHP (sem segredos embutidos)</span>
+              <button type="button" class="btn btn-sm" data-copy-target="wpcli-cmd-1">Copiar</button>
+            </div>
+            <pre><code id="wpcli-cmd-1">cp wp-config.php wp-config.php.bak
+wp config shuffle-salts
+php -l wp-config.php</code></pre>
+          </div>
+
+          <div class="wpcli-card">
+            <div class="wpcli-card-head">
+              <span>2. Conferir permissões e remover backup temporário após testar</span>
+              <button type="button" class="btn btn-sm" data-copy-target="wpcli-cmd-2">Copiar</button>
+            </div>
+            <pre><code id="wpcli-cmd-2">stat -c '%a %U:%G' wp-config.php
+chmod 600 wp-config.php
+rm -f wp-config.php.bak</code></pre>
+          </div>
+
+          <p class="wpcli-note"><strong>Quando preferir o gerador manual acima:</strong> hospedagem compartilhada sem SSH (cPanel/hPanel/FTP), deploy imutável em <code>.env</code> (Bedrock/Docker), cofre criptografado em YAML (Trellis/Ansible) ou configuração de ambiente antes da instalação do WordPress.</p>
+        </div>
+      </div>
+
+      <footer class="enclave-footer">
+        <span id="entropy-meter" class="entropy-meter">417,51 bits · 92 chars · Web Crypto local sem viés</span>
+        <button type="button" id="audit-btn" class="audit-trigger">Auditar privacidade em 15s</button>
+      </footer>
+    </div>
+
+    <div id="status-live" class="sr-only" role="status" aria-live="polite"></div>
+
+    <dialog id="audit-dialog" class="audit-dialog" aria-labelledby="audit-dialog-title">
+      <div class="dialog-head">
+        <h2 id="audit-dialog-title">Auditar privacidade deste gerador em 15 segundos</h2>
+        <button type="button" id="audit-close-btn" class="btn btn-sm" aria-label="Fechar janela de auditoria">Fechar</button>
+      </div>
+      <div class="dialog-body">
+        <p>Este gerador roda isolado em <code>salts-sandbox.iconectado.com.br</code> sob Content Security Policy <code>connect-src 'none'</code>. Você pode comprovar na prática:</p>
+        <ol>
+          <li>Abra o DevTools (<code>F12</code> ou <code>Cmd+Opt+I</code>) na aba <strong>Network</strong> e marque <strong>Preserve log</strong>.</li>
+          <li>Clique em <strong>Regenerar Todas</strong> várias vezes: você verá <strong>0 requisições</strong> saindo do navegador.</li>
+          <li>Ative o modo <strong>Offline</strong> na aba Network (ou desconecte o Wi-Fi) e clique em <strong>Regenerar Todas</strong>: tudo continua funcionando 100% localmente.</li>
+        </ol>
+        <div class="dialog-links">
+          <a href="https://salts-sandbox.iconectado.com.br/" target="_blank" rel="noopener noreferrer">Abrir enclave standalone ↗</a>
+          <a href="https://github.com/rickbauch/salts-sandbox" target="_blank" rel="noopener noreferrer">Inspecionar código no GitHub ↗</a>
+        </div>
+      </div>
+    </dialog>
+  </main>
+
+  <script src="app.js" integrity="sha384-P5i0roW853DLBBGw9IadJkGWZYfmN3huuvmwBHtaAqJofMrayAg/efZHx8hxup0f" defer></script>
+</body>
+</html>
