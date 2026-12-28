@@ -112,6 +112,9 @@ html,
 body {
   margin: 0;
   padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: transparent;
   color: var(--text);
   font-family: var(--font-ui);
@@ -145,11 +148,12 @@ body.is-standalone {
 .enclave-shell {
   width: 100%;
   max-width: 1160px;
+  min-width: 0;
   margin: 0 auto;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  overflow: hidden;
+  overflow-x: clip;
 }
 
 .standalone-header {
@@ -213,7 +217,9 @@ body.is-standalone .standalone-header {
   background: var(--code-bg);
   border: 1px solid var(--code-border);
   font-family: var(--font-mono);
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 
 /* Tabs header */
@@ -226,12 +232,16 @@ body.is-standalone .standalone-header {
   padding: 12px 16px;
   background: var(--surface-2);
   border-bottom: 1px solid var(--border);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .tablist {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .tab-btn {
@@ -297,12 +307,16 @@ body.is-standalone .standalone-header {
   padding: 14px 16px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .control-group {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .control-label {
@@ -347,6 +361,9 @@ body.is-standalone .standalone-header {
 .select-input,
 .text-input {
   min-height: 38px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
   padding: 7px 10px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
@@ -377,13 +394,17 @@ body.is-standalone .standalone-header {
 /* Code output block */
 .panel-body {
   padding: 16px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .output-wrap {
   border: 1px solid var(--code-border);
   border-radius: var(--radius);
   background: var(--code-bg);
-  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .output-head {
@@ -410,8 +431,12 @@ body.is-standalone .standalone-header {
   line-height: 1.55;
   color: var(--code-text);
   tab-size: 2;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   min-height: 220px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .output-pre code {
@@ -586,6 +611,8 @@ body.is-standalone .standalone-header {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-2);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .key-name {
@@ -593,6 +620,8 @@ body.is-standalone .standalone-header {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .key-val {
@@ -603,8 +632,10 @@ body.is-standalone .standalone-header {
   border: 1px solid var(--code-border);
   border-radius: 4px;
   padding: 5px 8px;
-  overflow-x: auto;
-  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .key-actions {
@@ -697,7 +728,8 @@ body.is-standalone .standalone-header {
 }
 
 .prefix-row input {
-  width: 220px;
+  width: min(220px, 100%);
+  max-width: 100%;
 }
 
 /* WP-CLI Panel */
@@ -705,6 +737,8 @@ body.is-standalone .standalone-header {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .wpcli-note {
@@ -717,11 +751,14 @@ body.is-standalone .standalone-header {
   border: 1px solid var(--code-border);
   border-radius: var(--radius);
   background: var(--code-bg);
-  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .wpcli-card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -741,6 +778,9 @@ body.is-standalone .standalone-header {
   font-size: 13px;
   line-height: 1.5;
   color: var(--code-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 
 /* Widget footer */
