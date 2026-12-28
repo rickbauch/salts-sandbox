@@ -335,7 +335,8 @@
         return;
       }
       try {
-        var h = Math.ceil(document.documentElement.scrollHeight);
+        var shell = document.querySelector('.enclave-shell');
+        var h = shell ? Math.ceil(shell.getBoundingClientRect().height) + 4 : Math.ceil(document.documentElement.scrollHeight);
         globalScope.parent.postMessage({ type: 'ic_salts_resize', height: h }, PARENT_ORIGIN);
       } catch (e) {}
     }
@@ -627,6 +628,9 @@
       });
 
       notifyResize();
+      if (typeof globalScope.requestAnimationFrame === 'function') {
+        globalScope.requestAnimationFrame(notifyResize);
+      }
     }
 
     function setActiveTab(format, focusTab) {
@@ -656,6 +660,9 @@
       }
       wipeStateSecrets();
       notifyResize();
+      if (typeof globalScope.requestAnimationFrame === 'function') {
+        globalScope.requestAnimationFrame(notifyResize);
+      }
     }
 
     if (!getCryptoApi()) {
@@ -871,11 +878,18 @@
       }
     });
 
-    if (typeof ResizeObserver === 'function') {
+    var enclaveShell = document.querySelector('.enclave-shell');
+    if (typeof ResizeObserver === 'function' && enclaveShell) {
       var ro = new ResizeObserver(function () {
         notifyResize();
       });
-      ro.observe(document.body);
+      ro.observe(enclaveShell);
+    }
+    if (keysDetails) {
+      keysDetails.addEventListener('toggle', notifyResize);
+    }
+    if (extrasDetails) {
+      extrasDetails.addEventListener('toggle', notifyResize);
     }
 
     // Inicializacao
